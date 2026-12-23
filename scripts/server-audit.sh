@@ -10,4 +10,12 @@ echo "== docker (optional) =="; docker version --format '{{.Server.Version}}' 2>
 echo "== node/pg/redis/ffmpeg =="; node -v 2>/dev/null || echo "node: none"; psql --version 2>/dev/null || echo "psql: none"; redis-cli --version 2>/dev/null || valkey-server --version 2>/dev/null || echo "redis: none"; ffmpeg -version 2>/dev/null | head -1 || echo "ffmpeg: none"
 echo "== idle top mem =="; ps aux --sort=-%mem | head -11
 echo "== immich services =="; systemctl --no-pager status immich-web immich-ml 2>/dev/null | head -20 || echo "native services not installed yet"
-echo "WARN: if RAM < 2GiB or 1 core, §10 budget is a target, not a promise — record, don't force limits."
+echo "== storage guards (native install) =="
+echo "root disk free: $(df -h / | awk 'NR==2{print $4" avail ("$5" used)"}')"
+echo "media candidate /mnt/storage: $(df -h /mnt/storage 2>/dev/null | awk 'NR==2{print $4" avail"}' || echo 'not mounted')"
+echo "NTFS media check — installer needs POSIX writes (symlink/app). Run: test -w /mnt/storage && touch /mnt/storage/.immich-write-test && rm /mnt/storage/.immich-write-test && echo WRITE_OK || echo WRITE_FAIL"
+echo "== build prerequisites =="
+echo "node: $(node -v 2>/dev/null || echo none) — installer native terbaru butuh Node 24 LTS; v22 = blocker sampai pre-install upgrade"
+echo "swap: $(free -h | awk '/^Swap:/{print $2" total, "$4" free"}')"
+echo "WARN: RAM <2GiB / 1 core = target §10 belum terbukti. Jangan set memory limit paksa. Root disk <2G free = STOP, jangan build di server."
+echo "WARN: /mnt/storage NTFS — sebelum install pastikan UPLOAD_DIR di filesystem POSIX (ext4/SSD), bukan NTFS langsung. NTFS hanya untuk arsip file mentah sampai samba/konversi terbukti aman."

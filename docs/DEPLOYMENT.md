@@ -15,6 +15,8 @@ bash scripts/bench.sh baseline   # idle, sebelum install
 ```
 Rekam RAM aktual, core, HDD vs SSD, idle RAM OpenWA/host PG. Jangan sentuh PostgreSQL host milik OpenWA — installer buat DB/role `immich` terpisah.
 
+Baseline terukur 2026-12-23: `docs/BASELINE-2026-12-23.md` — root disk 669M free (BLOCKER), RAM 1,5GiB/1-core, media NTFS `/mnt/storage`. Perbaiki storage dulu, baru install.
+
 ## 1. Native install (root, sekali)
 Mount media dulu (HDD 1TB): `/mnt/immich/upload`. Verifikasi user `immich` bisa tulis setelah bootstrap.
 
