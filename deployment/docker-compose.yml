@@ -1,0 +1,54 @@
+# Immich-Lite (PRD §9). Baseline: upstream v4.0.1 release compose.
+# Deltas vs upstream: ML service removed, ports loopback-only, low-mem PG tuning.
+# Re-diff against release asset on every version bump (§19 Task 1).
+services:
+  immich-server:
+    container_name: immich-lite
+    image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION:-v4.0.1}
+    volumes:
+      - ${UPLOAD_LOCATION:-/mnt/immich/upload}:/data
+      - ./cache:/cache
+      - /etc/localtime:/etc/localtime:ro
+    env_file:
+      - .env
+    environment:
+      # ponytail: v4 runs api+worker in one container; concurrency via Administration > Settings UI / job config, not env. Verify on pinned version before setting (§10.2).
+      IMMICH_WORKERS_INCLUDE: api
+    ports:
+      - '127.0.0.1:2283:2283' # host Nginx (80/443) proxies here; no direct LAN exposure
+    depends_on:
+      - redis
+      - database
+    restart: unless-stopped
+    healthcheck:
+      disable: false
+
+  # immich-machine-learning: intentionally absent (PRD §4.2, AC-11).
+  # Face/smart-search jobs will fail/no-op upstream without it; core upload/timeline/album unaffected.
+
+  redis:
+    container_name: immich-lite-valkey
+    image: docker.io/valkey/valkey:9
+    command: ["valkey-server", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: redis-cli ping | grep -q PONG || exit 1
+    restart: unless-stopped
+    # no ports: internal Docker network only (§9.2)
+
+  database:
+    container_name: immich-lite-db
+    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      POSTGRES_USER: ${DB_USERNAME:-immich}
+      POSTGRES_DB: ${DB_DATABASE_NAME:-immich}
+      POSTGRES_INITDB_ARGS: '--data-checksums'
+      # DB_STORAGE_TYPE: 'HDD'  # uncomment if DB not on SSD (§6.2)
+    volumes:
+      - ${DB_DATA_LOCATION:-./pgdata}:/var/lib/postgresql/data
+    # Low-mem start point (§6.2): measure, then adjust. Do not touch host PG (OpenWA).
+    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=10", "-c", "work_mem=4MB", "-c", "maintenance_work_mem=32MB"]
+    shm_size: 128mb
+    restart: unless-stopped
+    healthcheck:
+      disable: false

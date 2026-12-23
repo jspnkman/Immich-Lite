@@ -1,0 +1,11 @@
+# Rust media-worker image (PRD §8). Build only when integrating with job queue (Milestone 3);
+# standalone CLI today needs no image.
+FROM rust:1-alpine AS build
+WORKDIR /src
+COPY rust/media-worker/Cargo.toml ./
+COPY rust/media-worker/src ./src
+RUN cargo build --release && strip target/release/media-worker
+
+FROM alpine:3.20
+COPY --from=build /src/target/release/media-worker /usr/local/bin/media-worker
+ENTRYPOINT ["media-worker"]
