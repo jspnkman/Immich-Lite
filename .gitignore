@@ -1,0 +1,7 @@
+rust/media-worker/target/
+deployment/.env
+deployment/cache/
+deployment/pgdata/
+bench-*.txt
+audit-*.txt
+*.dump
